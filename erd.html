@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>상담 만족도 ERD</title>
+<style>
+  :root { --bg:#f7f7f8; --card:#fff; --text:#1d1d1f; --muted:#6b6b72; --line:#e3e3e8; --accent:#4f46e5; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#16161a; --card:#1f1f24; --text:#ececf1; --muted:#a0a0aa; --line:#33333b; --accent:#8b85ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; line-height:1.6; }
+  main { max-width: 960px; margin: 0 auto; padding: 40px 20px 60px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 36px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .mermaid { display:flex; justify-content:center; overflow-x:auto; }
+  table { width:100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align:left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  td.num { text-align:right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; }
+  .note { color: var(--muted); font-size: 14px; margin-top: 12px; }
+  #err { display:none; color:#c0392b; }
+</style>
+</head>
+<body>
+<main>
+  <h1>상담 만족도 ERD</h1>
+  <p class="lead">상담 만족도(CSAT)를 셀 때 쓰는 네 테이블입니다. 컬럼은 키와 만족도 계산에 쓰는 것만 넣었습니다.
+    선은 컬럼 이름이 아니라 실제 값이 이어지는지 조회해서 확인한 것만 그었습니다.</p>
+
+  <div class="card">
+    <pre class="mermaid">
+erDiagram
+    customers ||--o{ support_tickets : "고객이 문의한 상담"
+    agents ||--o{ support_tickets : "상담원이 맡은 상담"
+    support_tickets ||--o| csat_survey : "상담 1건당 설문 0~1건"
+    customers ||..o{ csat_survey : "응답 고객 (상담의 고객과 같음)"
+
+    csat_survey {
+        string survey_id PK
+        string ticket_id FK
+        string customer_id FK
+        date survey_date "기간 기준"
+        int csat "만족도 1~5"
+    }
+    support_tickets {
+        string ticket_id PK
+        string customer_id FK
+        string agent_id FK
+    }
+    agents {
+        string agent_id PK
+    }
+    customers {
+        string customer_id PK
+    }
+    </pre>
+    <p id="err">그림을 불러오지 못했습니다. Mermaid 스크립트를 인터넷(jsdelivr)에서 받아오므로 인터넷 연결을 확인해 주세요.</p>
+    <p class="note">점선(<code>customers → csat_survey</code>)은 값이 실제로 이어지지만,
+      설문의 <code>customer_id</code>가 그 상담의 <code>customer_id</code>와 9,687건 모두 같아서
+      <code>support_tickets</code>를 거치는 길과 같은 고객을 가리킵니다.</p>
+  </div>
+
+  <h2>테이블마다 한 행이 뜻하는 것</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>테이블</th><th>한 행</th><th>키</th><th class="num">행 수</th></tr></thead>
+      <tbody>
+        <tr><td><code>csat_survey</code></td><td>상담 한 건에 대한 만족도 설문 응답 한 건. 상담 한 건에 응답은 많아야 하나입니다.</td><td><code>survey_id</code></td><td class="num">9,687</td></tr>
+        <tr><td><code>support_tickets</code></td><td>고객 문의(상담) 한 건. 설문 응답이 있는 상담은 이 중 일부입니다.</td><td><code>ticket_id</code></td><td class="num">32,789</td></tr>
+        <tr><td><code>agents</code></td><td>상담원 한 명.</td><td><code>agent_id</code></td><td class="num">120</td></tr>
+        <tr><td><code>customers</code></td><td>가입 고객 한 명 (해지한 고객 포함).</td><td><code>customer_id</code></td><td class="num">50,000</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+<script type="module">
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+    const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default", er: { useMaxWidth: true } });
+    await mermaid.run({ querySelector: ".mermaid" });
+  } catch (e) {
+    document.getElementById("err").style.display = "block";
+    console.error(e);
+  }
+</script>
+</body>
+</html>
